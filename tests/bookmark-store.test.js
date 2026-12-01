@@ -66,6 +66,40 @@ describe('BookmarkStore — bookmarks', () => {
     expect(store.toggleBookmark('https://x.com')).toBe(true);
     expect(store.getBookmarks()).toHaveLength(1);
   });
+
+  test('getBookmarks() filters malformed entries so bookmark operations stay safe', () => {
+    const validA = { url: 'https://a.example', title: 'A', addedAt: 2 };
+    const validB = { url: 'https://b.example', title: 'B', addedAt: 1 };
+    const seedMixedBookmarks = () => {
+      localStorage.setItem(
+        'quiBrowser_bookmarks',
+        JSON.stringify([null, 42, 'https://string.example', { title: 'Missing URL', addedAt: 3 }, validA, validB])
+      );
+    };
+
+    seedMixedBookmarks();
+    expect(store.getBookmarks()).toEqual([validA, validB]);
+
+    seedMixedBookmarks();
+    expect(() => store.isBookmarked(validA.url)).not.toThrow();
+    expect(store.isBookmarked(validA.url)).toBe(true);
+
+    seedMixedBookmarks();
+    expect(() => store.addBookmark('https://new.example', 'New')).not.toThrow();
+    expect(store.getBookmarks().map((b) => b.url)).toEqual(['https://new.example', validA.url, validB.url]);
+
+    seedMixedBookmarks();
+    expect(() => store.removeBookmark(validA.url)).not.toThrow();
+    expect(store.getBookmarks().map((b) => b.url)).toEqual([validB.url]);
+
+    seedMixedBookmarks();
+    let toggleState;
+    expect(() => {
+      toggleState = store.toggleBookmark(validA.url);
+    }).not.toThrow();
+    expect(toggleState).toBe(false);
+    expect(store.getBookmarks().map((b) => b.url)).toEqual([validB.url]);
+  });
 });
 
 describe('BookmarkStore — history', () => {

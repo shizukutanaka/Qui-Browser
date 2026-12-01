@@ -99,7 +99,9 @@ export class BookmarkStore {
 
   /** Return all bookmarks as `[{ url, title, addedAt }]` sorted by addedAt desc. */
   getBookmarks() {
-    return readJSONArray(BOOKMARKS_KEY);
+    // Stored data is untrusted input; mirror the history-side per-entry guards
+    // so malformed entries cannot reach the b.url dereferences below.
+    return readJSONArray(BOOKMARKS_KEY).filter((b) => b && typeof b === 'object' && typeof b.url === 'string');
   }
 
   /**
